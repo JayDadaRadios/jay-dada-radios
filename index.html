@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Jay Dada Radios — Car & Tractor Audio Store</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg: #09090b;
+      --surface: #121216;
+      --card: #18181d;
+      --border: #272730;
+      --gold: #e5b842;
+      --gold-dim: rgba(229, 184, 66, 0.14);
+      --text: #fafafa;
+      --muted: #a1a1aa;
+      --green: #22c55e;
+      --red: #ef4444;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Plus Jakarta Sans', -apple-system, sans-serif;
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+    h1, h2, h3, .brand-title { font-family: 'Outfit', sans-serif; }
+
+    /* Navbar */
+    header {
+      position: sticky; top: 0; z-index: 30;
+      background: rgba(9, 9, 11, 0.85);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-inner {
+      max-width: 1160px; margin: 0 auto; padding: 14px 20px;
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    }
+    .brand-wrap { display: flex; align-items: center; gap: 12px; }
+    .logo-badge {
+      width: 40px; height: 40px; border-radius: 10px;
+      background: linear-gradient(135deg, #e5b842, #b8891e);
+      color: #000; font-family: 'Outfit', sans-serif; font-weight: 800; font-size: 16px;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 4px 16px rgba(229, 184, 66, 0.25);
+    }
+    .brand-title { font-size: 18px; font-weight: 800; color: var(--text); letter-spacing: 0.4px; }
+    .brand-sub { font-size: 11px; color: var(--muted); }
+    .nav-actions { display: flex; gap: 10px; align-items: center; }
+
+    button {
+      cursor: pointer; border: none; border-radius: 10px; font-weight: 600;
+      padding: 10px 16px; font-size: 13px; transition: all 0.2s ease;
+      font-family: inherit;
+    }
+    .btn-gold {
+      background: linear-gradient(135deg, #e5b842, #cfa02c);
+      color: #09090b; font-weight: 700;
+      box-shadow: 0 4px 14px rgba(229, 184, 66, 0.22);
+    }
+    .btn-gold:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(229, 184, 66, 0.32); }
+    .btn-outline {
+      background: var(--card); color: var(--text); border: 1px solid var(--border);
+    }
+    .btn-outline:hover { border-color: var(--gold); color: var(--gold); }
+
+    /* Hero */
+    .hero {
+      max-width: 1160px; margin: 24px auto 0; padding: 0 20px;
+    }
+    .hero-box {
+      background: radial-gradient(circle at top right, rgba(229, 184, 66, 0.16), transparent 55%),
+                  linear-gradient(180deg, #16161b 0%, #101014 100%);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 32px 28px;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 20px;
+    }
+    .hero-tag {
+      display: inline-block; padding: 5px 12px; border-radius: 20px;
+      background: var(--gold-dim); color: var(--gold);
+      font-size: 11px; font-weight: 700; letter-spacing: 0.8px; text-transform: uppercase;
+      margin-bottom: 12px;
+    }
+    .hero h1 { font-size: clamp(24px, 4vw, 34px); font-weight: 800; line-height: 1.15; margin-bottom: 8px; }
+    .hero p { color: var(--muted); font-size: 14px; max-width: 520px; line-height: 1.5; }
+    .hero-stats { display: flex; gap: 16px; }
+    .stat-pill {
+      background: rgba(255,255,255,0.03); border: 1px solid var(--border);
+      padding: 12px 18px; border-radius: 14px; text-align: center;
+    }
+    .stat-num { font-family: 'Outfit', sans-serif; font-size: 20px; font-weight: 800; color: var(--gold); }
+    .stat-lbl { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+    /* Controls */
+    .container { max-width: 1160px; margin: 0 auto; padding: 24px 20px 80px; }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 18px; }
+    .search-wrap { flex: 1; min-width: 240px; position: relative; }
+    .search-bar {
+      width: 100%; padding: 12px 16px; border-radius: 12px;
+      background: var(--card); border: 1px solid var(--border); color: var(--text);
+      font-size: 14px; outline: none; transition: border 0.2s;
+    }
+    .search-bar:focus { border-color: var(--gold); }
+    .cats { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 20px; scrollbar-width: none; }
+    .cats::-webkit-scrollbar { display: none; }
+    .cat-pill {
+      white-space: nowrap; padding: 8px 16px; border-radius: 24px;
+      background: var(--card); border: 1px solid var(--border); color: var(--muted); font-size: 12px; font-weight: 600;
+    }
+    .cat-pill:hover { border-color: var(--gold); color: var(--text); }
+    .cat-pill.active { background: var(--gold); color: #09090b; border-color: var(--gold); font-weight: 700; }
+
+    /* Product Grid */
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 16px; }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+      padding: 18px; display: flex; flex-direction: column; justify-content: space-between; gap: 16px;
+      transition: transform 0.2s, border-color 0.2s;
+    }
+    .card:hover { transform: translateY(-2px); border-color: rgba(229, 184, 66, 0.45); }
+    .card-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+    .cat-tag {
+      font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;
+      padding: 4px 8px; border-radius: 6px; background: rgba(255,255,255,0.05); color: var(--muted);
+    }
+    .warranty-tag {
+      font-size: 10px; font-weight: 700; padding: 4px 8px; border-radius: 6px;
+      background: var(--gold-dim); color: var(--gold);
+    }
+    .prod-title { font-family: 'Outfit', sans-serif; font-size: 17px; font-weight: 700; margin-top: 10px; line-height: 1.3; }
+    .prod-brand { font-size: 12px; color: var(--muted); margin-top: 4px; }
+    .card-bottom {
+      display: flex; justify-content: space-between; align-items: center;
+      padding-top: 12px; border-top: 1px solid var(--border);
+    }
+    .prod-price { font-family: 'Outfit', sans-serif; font-size: 21px; font-weight: 800; color: var(--gold); }
+    .stock-badge { display: flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 600; margin-top: 2px; }
+    .dot { width: 7px; height: 7px; border-radius: 50%; }
+    .dot.ok { background: var(--green); }
+    .dot.out { background: var(--red); }
+
+    /* Modals & Drawer */
+    .modal-bg {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.75); backdrop-filter: blur(4px);
+      z-index: 50; display: none; align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal-bg.open { display: flex; }
+    .modal {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 18px;
+      width: 100%; max-width: 440px; padding: 24px; max-height: 90vh; overflow-y: auto;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.6);
+    }
+    .modal h3 { font-size: 20px; margin-bottom: 6px; color: var(--gold); }
+    .modal-sub { font-size: 13px; color: var(--muted); margin-bottom: 16px; }
+    .field {
+      width: 100%; padding: 12px 14px; margin-bottom: 12px; border-radius: 10px;
+      background: var(--bg); border: 1px solid var(--border); color: var(--text); font-size: 14px; outline: none;
+    }
+    .field:focus { border-color: var(--gold); }
+    .cart-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 12px 0; border-bottom: 1px solid var(--border); font-size: 13px;
+    }
+    .qty-ctrl { display: flex; align-items: center; gap: 10px; }
+    .qty-btn { padding: 5px 11px; background: var(--card); border: 1px solid var(--border); color: var(--text); border-radius: 8px; }
+    .msg { font-size: 13px; margin-top: 10px; color: var(--gold); font-weight: 600; }
+
+    footer {
+      text-align: center; padding: 24px; border-top: 1px solid var(--border);
+      color: var(--muted); font-size: 12px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="nav-inner">
+      <div class="brand-wrap">
+        <div class="logo-badge">JDR</div>
+        <div>
+          <div class="brand-title">JAY DADA RADIOS</div>
+          <div class="brand-sub">Ambalisan, Gujarat • Sound &amp; Accessories</div>
+        </div>
+      </div>
+      <div class="nav-actions">
+        <button id="authBtn" class="btn-outline" onclick="openAuthModal()">Login (OTP)</button>
+        <button id="cartBtn" class="btn-gold" onclick="openCartModal()">Cart (0)</button>
+      </div>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div class="hero-box">
+      <div>
+        <div class="hero-tag">Direct Shop Order Portal</div>
+        <h1>Powerful Car, CNG &amp; Tractor Audio Systems</h1>
+        <p>Browse live stock &amp; prices directly from Jay Dada Radios. Login with Email OTP and place your order in seconds.</p>
+      </div>
+      <div class="hero-stats">
+        <div class="stat-pill">
+          <div id="statProducts" class="stat-num">0</div>
+          <div class="stat-lbl">Products</div>
+        </div>
+        <div class="stat-pill">
+          <div class="stat-num">6M–1Y</div>
+          <div class="stat-lbl">Warranty</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="container">
+    <div class="toolbar">
+      <div class="search-wrap">
+        <input id="searchInput" class="search-bar" type="text" placeholder="Search 8 inch, 10 inch, 4 IC Class D, CNG box..." oninput="renderProducts()" />
+      </div>
+    </div>
+    <div id="cats" class="cats"></div>
+    <div id="productsGrid" class="grid">Loading products...</div>
+  </div>
+
+  <footer>
+    &copy; 2026 JAY DADA RADIOS • Ambalisan, Gujarat • All prices in INR (₹)
+  </footer>
+
+  <!-- Auth Modal -->
+  <div id="authModal" class="modal-bg">
+    <div class="modal">
+      <h3>Customer Login</h3>
+      <div class="modal-sub">Enter your email to receive a 6-digit OTP.</div>
+      <input id="otpEmail" class="field" type="email" placeholder="you@example.com" />
+      <div id="otpStep2" style="display:none;">
+        <input id="otpCode" class="field" type="text" placeholder="Enter 6-digit OTP" />
+        <button class="btn-gold" style="width:100%;" onclick="verifyOtp()">VERIFY &amp; LOGIN</button>
+      </div>
+      <button id="sendOtpBtn" class="btn-gold" style="width:100%;" onclick="sendOtp()">SEND OTP</button>
+      <div id="authMsg" class="msg"></div>
+      <button class="btn-outline" style="width:100%; margin-top:10px;" onclick="closeModals()">CLOSE</button>
+    </div>
+  </div>
+
+  <!-- Cart & Order Modal -->
+  <div id="cartModal" class="modal-bg">
+    <div class="modal">
+      <h3>Your Order Cart</h3>
+      <div class="modal-sub">Review items and enter delivery/contact details.</div>
+      <div id="cartItems"></div>
+      <div id="cartTotal" style="font-family:'Outfit',sans-serif; font-size:19px; font-weight:800; color:var(--gold); margin:14px 0;"></div>
+      <input id="custName" class="field" type="text" placeholder="Your Full Name *" />
+      <input id="custPhone" class="field" type="tel" placeholder="Mobile Number *" />
+      <input id="custCity" class="field" type="text" placeholder="Village / City" />
+      <input id="custVehicle" class="field" type="text" placeholder="Vehicle (e.g. CNG, Eco, Tractor)" />
+      <button class="btn-gold" style="width:100%;" onclick="placeOrder()">PLACE ORDER</button>
+      <div id="orderMsg" class="msg"></div>
+      <button class="btn-outline" style="width:100%; margin-top:10px;" onclick="closeModals()">CLOSE</button>
+    </div>
+  </div>
+
+  <script>
+    const SUPABASE_URL = 'https://nlhhfglfhsmjuuodiapc.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_cwNV9OZhDUv6DUJlM0B3-w_gcoF2gX4';
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    let allProducts = [];
+    let selectedCat = 'All';
+    let cart = [];
+    let currentUser = null;
+
+    async function init() {
+      const { data: { session } } = await sb.auth.getSession();
+      currentUser = session?.user ?? null;
+      updateAuthUI();
+      await loadProducts();
+    }
+
+    function updateAuthUI() {
+      const btn = document.getElementById('authBtn');
+      if (currentUser) {
+        btn.textContent = currentUser.email.split('@')[0] + ' (Logout)';
+        btn.onclick = async () => { await sb.auth.signOut(); currentUser = null; updateAuthUI(); };
+      } else {
+        btn.textContent = 'Login (OTP)';
+        btn.onclick = openAuthModal;
+      }
+    }
+
+    async function loadProducts() {
+      const { data, error } = await sb
+        .from('products')
+        .select('id, name, category, brand, retail_price, stock_quantity, warranty_months, is_archived')
+        .eq('is_archived', 0)
+        .order('name', { ascending: true });
+      if (error) {
+        document.getElementById('productsGrid').textContent = 'Could not load products: ' + error.message;
+        return;
+      }
+      allProducts = data || [];
+      document.getElementById('statProducts').textContent = allProducts.length;
+      renderCategories();
+      renderProducts();
+    }
+
+    function renderCategories() {
+      const cats = ['All', ...new Set(allProducts.map(p => p.category).filter(Boolean))];
+      document.getElementById('cats').innerHTML = cats.map(c =>
+        `<button class="cat-pill ${c === selectedCat ? 'active' : ''}" onclick="selectCat('${c.replace(/'/g, "\\'")}')">${c}</button>`
+      ).join('');
+    }
+
+    function selectCat(c) {
+      selectedCat = c;
+      renderCategories();
+      renderProducts();
+    }
+
+    function renderProducts() {
+      const q = document.getElementById('searchInput').value.trim().toLowerCase();
+      const filtered = allProducts.filter(p => {
+        const matchCat = selectedCat === 'All' || p.category === selectedCat;
+        const matchQ = !q || p.name.toLowerCase().includes(q) || (p.brand || '').toLowerCase().includes(q);
+        return matchCat && matchQ;
+      });
+      if (!filtered.length) {
+        document.getElementById('productsGrid').innerHTML = '<div style="color:var(--muted)">No products found.</div>';
+        return;
+      }
+      document.getElementById('productsGrid').innerHTML = filtered.map(p => {
+        const inStock = (p.stock_quantity || 0) > 0;
+        const w = p.warranty_months > 0 ? `${p.warranty_months}M Warranty` : 'No Warranty';
+        return `
+          <div class="card">
+            <div>
+              <div class="card-top">
+                <span class="cat-tag">${p.category || 'Audio'}</span>
+                <span class="warranty-tag">${w}</span>
+              </div>
+              <div class="prod-title">${p.name}</div>
+              <div class="prod-brand">${p.brand || 'Jay Dada Radios'}</div>
+            </div>
+            <div class="card-bottom">
+              <div>
+                <div class="prod-price">₹${Number(p.retail_price).toLocaleString('en-IN')}</div>
+                <div class="stock-badge">
+                  <span class="dot ${inStock ? 'ok' : 'out'}"></span>
+                  <span style="color:${inStock ? 'var(--green)' : 'var(--red)'}">${inStock ? 'In Stock (' + p.stock_quantity + ')' : 'Out of Stock'}</span>
+                </div>
+              </div>
+              <button class="btn-gold" ${inStock ? '' : 'disabled style="opacity:0.4"'} onclick="addToCart(${p.id})">+ ADD</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function addToCart(id) {
+      const prod = allProducts.find(p => p.id === id);
+      if (!prod) return;
+      const existing = cart.find(c => c.id === id);
+      if (existing) existing.qty += 1;
+      else cart.push({ id: prod.id, name: prod.name, price: Number(prod.retail_price), qty: 1 });
+      updateCartCount();
+    }
+
+    function updateCartCount() {
+      const totalQty = cart.reduce((s, c) => s + c.qty, 0);
+      document.getElementById('cartBtn').textContent = `Cart (${totalQty})`;
+    }
+
+    function openAuthModal() { document.getElementById('authModal').classList.add('open'); }
+    function openCartModal() { renderCart(); document.getElementById('cartModal').classList.add('open'); }
+    function closeModals() {
+      document.getElementById('authModal').classList.remove('open');
+      document.getElementById('cartModal').classList.remove('open');
+    }
+
+    function renderCart() {
+      if (!cart.length) {
+        document.getElementById('cartItems').innerHTML = '<div style="color:var(--muted)">Your cart is empty.</div>';
+        document.getElementById('cartTotal').textContent = '';
+        return;
+      }
+      document.getElementById('cartItems').innerHTML = cart.map((c, idx) => `
+        <div class="cart-row">
+          <div><div style="font-weight:600">${c.name}</div><div style="color:var(--muted)">₹${c.price.toLocaleString('en-IN')} × ${c.qty}</div></div>
+          <div class="qty-ctrl">
+            <button class="qty-btn" onclick="changeQty(${idx}, -1)">-</button>
+            <span>${c.qty}</span>
+            <button class="qty-btn" onclick="changeQty(${idx}, 1)">+</button>
+          </div>
+        </div>
+      `).join('');
+      const total = cart.reduce((s, c) => s + c.price * c.qty, 0);
+      document.getElementById('cartTotal').textContent = `Total: ₹${total.toLocaleString('en-IN')}`;
+    }
+
+    function changeQty(idx, delta) {
+      cart[idx].qty += delta;
+      if (cart[idx].qty <= 0) cart.splice(idx, 1);
+      updateCartCount();
+      renderCart();
+    }
+
+    async function sendOtp() {
+      const email = document.getElementById('otpEmail').value.trim();
+      const msg = document.getElementById('authMsg');
+      if (!email) { msg.textContent = 'Enter email first'; return; }
+      const { error } = await sb.auth.signInWithOtp({ email });
+      if (error) { msg.textContent = error.message; return; }
+      document.getElementById('otpStep2').style.display = 'block';
+      document.getElementById('sendOtpBtn').style.display = 'none';
+      msg.textContent = 'OTP sent! Check your email.';
+    }
+
+    async function verifyOtp() {
+      const email = document.getElementById('otpEmail').value.trim();
+      const token = document.getElementById('otpCode').value.trim();
+      const msg = document.getElementById('authMsg');
+      const { data, error } = await sb.auth.verifyOtp({ email, token, type: 'email' });
+      if (error) { msg.textContent = error.message; return; }
+      currentUser = data.user;
+      updateAuthUI();
+      closeModals();
+    }
+
+    async function placeOrder() {
+      const msg = document.getElementById('orderMsg');
+      if (!cart.length) { msg.textContent = 'Add items to cart first.'; return; }
+      if (!currentUser) { msg.textContent = 'Please login with Email OTP first.'; return; }
+      const name = document.getElementById('custName').value.trim();
+      const phone = document.getElementById('custPhone').value.trim();
+      const city = document.getElementById('custCity').value.trim();
+      const vehicle = document.getElementById('custVehicle').value.trim();
+      if (!name || !phone) { msg.textContent = 'Name and Mobile are required.'; return; }
+
+      const total = cart.reduce((s, c) => s + c.price * c.qty, 0);
+      const { error } = await sb.from('web_orders').insert({
+        user_id: currentUser.id,
+        customer_email: currentUser.email,
+        customer_name: name,
+        customer_phone: phone,
+        city,
+        vehicle_type: vehicle,
+        items: cart,
+        total_amount: total,
+        status: 'pending'
+      });
+      if (error) { msg.textContent = error.message; return; }
+
+      cart = [];
+      updateCartCount();
+      msg.textContent = 'Order placed! Jay Dada Radios will contact you shortly.';
+      renderCart();
+    }
+
+    init();
+  </script>
+</body>
+</html>
