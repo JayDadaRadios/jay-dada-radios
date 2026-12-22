@@ -27,11 +27,36 @@ ALTER TABLE web_orders ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS "Customers insert own web orders" ON web_orders;
 CREATE POLICY "Customers insert own web orders"
   ON web_orders FOR INSERT
-  TO authenticated
-  WITH CHECK (auth.uid() = user_id);
+  TO anon, authenticated
+  WITH CHECK (true);
 
 DROP POLICY IF EXISTS "Customers read own web orders" ON web_orders;
 CREATE POLICY "Customers read own web orders"
   ON web_orders FOR SELECT
   TO authenticated
   USING (auth.uid() = user_id);
+
+-- 3. Product images for website (Supabase Storage + image_url column)
+ALTER TABLE products ADD COLUMN IF NOT EXISTS image_url TEXT;
+
+INSERT INTO storage.buckets (id, name, public)
+VALUES ('product-images', 'product-images', true)
+ON CONFLICT (id) DO NOTHING;
+
+DROP POLICY IF EXISTS "Public read product images" ON storage.objects;
+CREATE POLICY "Public read product images"
+  ON storage.objects FOR SELECT
+  TO anon, authenticated
+  USING (bucket_id = 'product-images');
+
+DROP POLICY IF EXISTS "Authenticated upload product images" ON storage.objects;
+CREATE POLICY "Authenticated upload product images"
+  ON storage.objects FOR INSERT
+  TO authenticated
+  WITH CHECK (bucket_id = 'product-images');
+
+DROP POLICY IF EXISTS "Authenticated update product images" ON storage.objects;
+CREATE POLICY "Authenticated update product images"
+  ON storage.objects FOR UPDATE
+  TO authenticated
+  USING (bucket_id = 'product-images');
