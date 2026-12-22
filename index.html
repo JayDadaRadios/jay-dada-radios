@@ -198,7 +198,6 @@
         </div>
       </div>
       <div class="nav-actions">
-        <button id="authBtn" class="btn-outline" onclick="openAuthModal()">Login</button>
         <button id="cartBtn" class="btn-gold" onclick="openCartModal()" style="display:inline-flex;align-items:center;gap:6px;" aria-label="Cart">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>
           <span id="cartCount">0</span>
@@ -212,7 +211,7 @@
       <div>
         <div class="hero-tag">Direct Shop Order Portal</div>
         <h1>Powerful Car, CNG &amp; Tractor Audio Systems</h1>
-        <p>Browse live stock &amp; prices directly from Jay Dada Radios. Login with Email OTP and place your order in seconds.</p>
+        <p>Browse live stock &amp; prices directly from Jay Dada Radios. Pay via UPI and place your order in seconds.</p>
       </div>
       <div class="hero-stats">
         <div class="stat-pill">
@@ -241,34 +240,25 @@
     &copy; 2026 JAY DADA RADIOS • Ambalisan, Gujarat • All prices in INR (₹)
   </footer>
 
-  <!-- Auth Modal -->
-  <div id="authModal" class="modal-bg">
-    <div class="modal">
-      <h3>Customer Login</h3>
-      <div class="modal-sub">Enter your email to receive a 6-digit OTP.</div>
-      <input id="otpEmail" class="field" type="email" placeholder="you@example.com" />
-      <div id="otpStep2" style="display:none;">
-        <input id="otpCode" class="field" type="text" placeholder="Enter 6-digit OTP" />
-        <button class="btn-gold" style="width:100%;" onclick="verifyOtp()">VERIFY &amp; LOGIN</button>
-      </div>
-      <button id="sendOtpBtn" class="btn-gold" style="width:100%;" onclick="sendOtp()">SEND OTP</button>
-      <div id="authMsg" class="msg"></div>
-      <button class="btn-outline" style="width:100%; margin-top:10px;" onclick="closeModals()">CLOSE</button>
-    </div>
-  </div>
-
   <!-- Cart & Order Modal -->
   <div id="cartModal" class="modal-bg">
     <div class="modal">
       <h3>Your Order Cart</h3>
-      <div class="modal-sub">Review items and enter delivery/contact details.</div>
+      <div class="modal-sub">Advance UPI payment required (No COD).</div>
       <div id="cartItems"></div>
       <div id="cartTotal" style="font-family:'Outfit',sans-serif; font-size:19px; font-weight:800; color:var(--gold); margin:14px 0;"></div>
+      <div id="upiBox" style="display:none; background:rgba(229,184,66,0.06); border:1px solid rgba(229,184,66,0.3); border-radius:14px; padding:14px; margin-bottom:14px; text-align:center;">
+        <div style="font-size:12px; font-weight:700; color:var(--gold); margin-bottom:8px;">STEP 1: PAY VIA UPI (NO COD)</div>
+        <img id="upiQr" src="" alt="UPI QR" style="width:150px; height:150px; border-radius:10px; background:#fff; padding:6px; margin-bottom:10px;" />
+        <div style="font-size:12px; color:var(--muted); margin-bottom:8px;">UPI ID: <strong style="color:var(--text);">9825458020-2@axl</strong> <button type="button" onclick="copyUpi()" style="padding:3px 8px; font-size:11px; margin-left:6px; background:var(--card); color:var(--gold); border:1px solid var(--border); border-radius:6px;">Copy</button></div>
+        <a id="upiPayLink" href="#" class="btn-gold" style="display:block; text-decoration:none; padding:10px; border-radius:10px; font-size:13px; font-weight:700;">PAY VIA GPAY / PHONEPE / PAYTM</a>
+      </div>
       <input id="custName" class="field" type="text" placeholder="Your Full Name *" />
       <input id="custPhone" class="field" type="tel" placeholder="Mobile Number *" />
-      <input id="custCity" class="field" type="text" placeholder="Village / City" />
+      <input id="custCity" class="field" type="text" placeholder="Village / City *" />
       <input id="custVehicle" class="field" type="text" placeholder="Vehicle (e.g. CNG, Eco, Tractor)" />
-      <button class="btn-gold" style="width:100%;" onclick="placeOrder()">PLACE ORDER</button>
+      <input id="custUtr" class="field" type="text" placeholder="UPI Transaction ID / UTR Number *" />
+      <button class="btn-gold" style="width:100%;" onclick="placeOrder()">CONFIRM ORDER</button>
       <div id="orderMsg" class="msg"></div>
       <button class="btn-outline" style="width:100%; margin-top:10px;" onclick="closeModals()">CLOSE</button>
     </div>
@@ -384,17 +374,22 @@
       document.getElementById('cartCount').textContent = totalQty;
     }
 
-    function openAuthModal() { document.getElementById('authModal').classList.add('open'); }
     function openCartModal() { renderCart(); document.getElementById('cartModal').classList.add('open'); }
     function closeModals() {
-      document.getElementById('authModal').classList.remove('open');
       document.getElementById('cartModal').classList.remove('open');
     }
 
+    function copyUpi() {
+      navigator.clipboard.writeText('9825458020-2@axl');
+      document.getElementById('orderMsg').textContent = 'UPI ID copied!';
+    }
+
     function renderCart() {
+      const upiBox = document.getElementById('upiBox');
       if (!cart.length) {
         document.getElementById('cartItems').innerHTML = '<div style="color:var(--muted)">Your cart is empty.</div>';
         document.getElementById('cartTotal').textContent = '';
+        upiBox.style.display = 'none';
         return;
       }
       document.getElementById('cartItems').innerHTML = cart.map((c, idx) => `
@@ -409,6 +404,10 @@
       `).join('');
       const total = cart.reduce((s, c) => s + c.price * c.qty, 0);
       document.getElementById('cartTotal').textContent = `Total: ₹${total.toLocaleString('en-IN')}`;
+      const upiUrl = `upi://pay?pa=9825458020-2@axl&pn=Jay%20Dada%20Radios&am=${total}&cu=INR`;
+      document.getElementById('upiQr').src = `https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=${encodeURIComponent(upiUrl)}`;
+      document.getElementById('upiPayLink').href = upiUrl;
+      upiBox.style.display = 'block';
     }
 
     function changeQty(idx, delta) {
@@ -418,55 +417,33 @@
       renderCart();
     }
 
-    async function sendOtp() {
-      const email = document.getElementById('otpEmail').value.trim();
-      const msg = document.getElementById('authMsg');
-      if (!email) { msg.textContent = 'Enter email first'; return; }
-      const { error } = await sb.auth.signInWithOtp({ email });
-      if (error) { msg.textContent = error.message; return; }
-      document.getElementById('otpStep2').style.display = 'block';
-      document.getElementById('sendOtpBtn').style.display = 'none';
-      msg.textContent = 'OTP sent! Check your email.';
-    }
-
-    async function verifyOtp() {
-      const email = document.getElementById('otpEmail').value.trim();
-      const token = document.getElementById('otpCode').value.trim();
-      const msg = document.getElementById('authMsg');
-      const { data, error } = await sb.auth.verifyOtp({ email, token, type: 'email' });
-      if (error) { msg.textContent = error.message; return; }
-      currentUser = data.user;
-      updateAuthUI();
-      closeModals();
-    }
-
     async function placeOrder() {
       const msg = document.getElementById('orderMsg');
       if (!cart.length) { msg.textContent = 'Add items to cart first.'; return; }
-      if (!currentUser) { msg.textContent = 'Please login with Email OTP first.'; return; }
       const name = document.getElementById('custName').value.trim();
       const phone = document.getElementById('custPhone').value.trim();
       const city = document.getElementById('custCity').value.trim();
       const vehicle = document.getElementById('custVehicle').value.trim();
-      if (!name || !phone) { msg.textContent = 'Name and Mobile are required.'; return; }
+      const utr = document.getElementById('custUtr').value.trim();
+      if (!name || !phone || !city) { msg.textContent = 'Name, Mobile and Village/City are required.'; return; }
+      if (!utr || utr.length < 4) { msg.textContent = 'Please pay via UPI and enter UTR / Transaction ID.'; return; }
 
       const total = cart.reduce((s, c) => s + c.price * c.qty, 0);
       const { error } = await sb.from('web_orders').insert({
-        user_id: currentUser.id,
-        customer_email: currentUser.email,
+        customer_email: 'upi@order',
         customer_name: name,
         customer_phone: phone,
         city,
-        vehicle_type: vehicle,
+        vehicle_type: (vehicle ? vehicle + ' | ' : '') + 'UTR: ' + utr,
         items: cart,
         total_amount: total,
-        status: 'pending'
+        status: 'pending_verification'
       });
       if (error) { msg.textContent = error.message; return; }
 
       cart = [];
       updateCartCount();
-      msg.textContent = 'Order placed! Jay Dada Radios will contact you shortly.';
+      msg.textContent = 'Order submitted! We will verify your UPI payment & contact you shortly.';
       renderCart();
     }
 
