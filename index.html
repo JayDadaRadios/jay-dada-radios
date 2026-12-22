@@ -272,24 +272,9 @@
     let allProducts = [];
     let selectedCat = 'All';
     let cart = [];
-    let currentUser = null;
 
     async function init() {
-      const { data: { session } } = await sb.auth.getSession();
-      currentUser = session?.user ?? null;
-      updateAuthUI();
       await loadProducts();
-    }
-
-    function updateAuthUI() {
-      const btn = document.getElementById('authBtn');
-      if (currentUser) {
-        btn.textContent = currentUser.email.split('@')[0] + ' (Logout)';
-        btn.onclick = async () => { await sb.auth.signOut(); currentUser = null; updateAuthUI(); };
-      } else {
-        btn.textContent = 'Login (OTP)';
-        btn.onclick = openAuthModal;
-      }
     }
 
     async function loadProducts() {
